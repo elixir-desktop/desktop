@@ -72,8 +72,12 @@ defmodule Desktop.Backend.Json do
   def wx_available?, do: false
 
   @impl true
-  def open_external_url(url) do
-    Protocol.call(:wx_misc, :launchDefaultBrowser, [String.to_charlist(url)])
+  def open_external_url(url) when is_list(url), do: open_external_url(List.to_string(url))
+
+  def open_external_url(url) when is_binary(url) do
+    # Shipped Android and iOS bridges expect launchDefaultBrowser's URL argument
+    # as a JSON string (binary), not a charlist array of code points.
+    Protocol.call(:wx_misc, :launchDefaultBrowser, [url])
     :ok
   end
 

@@ -70,4 +70,40 @@ defmodule Desktop.Backend.JsonTest do
 
     assert :ok = Json.content_show(webview, frame, "http://localhost:4000", false)
   end
+
+  test "T-JSN: open_external_url sends URL as a JSON string" do
+    transport = Transport.ensure_started()
+    :erlang.trace(transport, true, [:receive])
+
+    on_exit(fn ->
+      if Process.alive?(transport) do
+        :erlang.trace(transport, false, [:receive])
+      end
+    end)
+
+    url = "https://example.test/deeplink?target=diode%3A%2F%2Fzone.diode"
+
+    assert :ok = Json.open_external_url(url)
+
+    assert_receive {:trace, ^transport, :receive, {:"$gen_call", _, {:bridge_call, _ref, json}}},
+                   1_000
+
+    assert Jason.decode!(json) == [":wx_misc", ":launchDefaultBrowser", [url]]
+
+    assert :ok = Json.open_external_url(String.to_charlist(url))
+
+    assert_receive {:trace, ^transport, :receive,
+                    {:"$gen_call", _, {:bridge_call, _ref, json_from_charlist}}},
+                   1_000
+
+    assert Jason.decode!(json_from_charlist) == [":wx_misc", ":launchDefaultBrowser", [url]]
+
+    assert :ok = Desktop.Platform.System.open_external_url(String.to_charlist(url))
+
+    assert_receive {:trace, ^transport, :receive,
+                    {:"$gen_call", _, {:bridge_call, _ref, json_via_platform}}},
+                   1_000
+
+    assert Jason.decode!(json_via_platform) == [":wx_misc", ":launchDefaultBrowser", [url]]
+  end
 end
