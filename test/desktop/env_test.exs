@@ -69,6 +69,38 @@ defmodule Desktop.EnvTest do
     end
   end
 
+  describe "sni initialization" do
+    test "skips ExSni when backend is not Desktop.Backend.Wx" do
+      with_backend(:browser, fn ->
+        restart_desktop!()
+        refute Desktop.Env.sni_enabled?()
+        assert Desktop.Env.sni() == nil
+      end)
+    end
+
+    test "skips ExSni when menu_adapter is configured" do
+      prev_adapter = Application.get_env(:desktop, :menu_adapter)
+      Application.put_env(:desktop, :menu_adapter, Desktop.Menu.Adapter.Json)
+
+      try do
+        with_backend(:wx, fn ->
+          refute Desktop.Env.sni_enabled?()
+        end)
+
+        with_backend(:browser, fn ->
+          restart_desktop!()
+          assert Desktop.Env.sni() == nil
+        end)
+      after
+        if prev_adapter == nil do
+          Application.delete_env(:desktop, :menu_adapter)
+        else
+          Application.put_env(:desktop, :menu_adapter, prev_adapter)
+        end
+      end
+    end
+  end
+
   defp restart_desktop! do
     _ = Application.stop(:desktop)
     {:ok, _} = Application.ensure_all_started(:desktop)
