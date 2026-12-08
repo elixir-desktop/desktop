@@ -69,6 +69,55 @@ defmodule Desktop.EnvTest do
     end
   end
 
+  describe "sni initialization" do
+    test "skips ExSni when backend is not Desktop.Backend.Wx" do
+      with_backend(:browser, fn ->
+        restart_desktop!()
+        refute Desktop.Env.sni_enabled?()
+        assert Desktop.Env.sni() == nil
+      end)
+    end
+
+    test "skips ExSni when menu_adapter is configured" do
+      prev_adapter = Application.get_env(:desktop, :menu_adapter)
+      Application.put_env(:desktop, :menu_adapter, Desktop.Menu.Adapter.Json)
+
+      try do
+        with_backend(:wx, fn ->
+          refute Desktop.Env.sni_enabled?()
+        end)
+
+        with_backend(:browser, fn ->
+          restart_desktop!()
+          assert Desktop.Env.sni() == nil
+        end)
+      after
+        if prev_adapter == nil do
+          Application.delete_env(:desktop, :menu_adapter)
+        else
+          Application.put_env(:desktop, :menu_adapter, prev_adapter)
+        end
+      end
+    end
+  end
+
+  describe "linux_env/0" do
+    test "clears bundled host and webkit loader env vars" do
+      env = Desktop.OS.linux_env()
+
+      for key <- ~w(
+        LD_LIBRARY_PATH
+        LD_PRELOAD
+        DESKTOP_LD_PRELOAD
+        REDIRECTIONS
+        GTK_IM_MODULE_FILE
+        GDK_PIXBUF_MODULE_FILE
+      ) do
+        assert {key, nil} in env
+      end
+    end
+  end
+
   defp restart_desktop! do
     _ = Application.stop(:desktop)
     {:ok, _} = Application.ensure_all_started(:desktop)

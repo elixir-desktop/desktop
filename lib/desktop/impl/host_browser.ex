@@ -22,7 +22,7 @@ defmodule Desktop.Impl.HostBrowser do
           System.cmd("xdg-open", [url],
             stderr_to_stdout: true,
             parallelism: true,
-            env: linux_env()
+            env: OS.linux_env()
           )
 
         Windows ->
@@ -36,10 +36,5 @@ defmodule Desktop.Impl.HostBrowser do
     end
 
     :ok
-  end
-
-  defp linux_env do
-    ~w(GDK_BACKEND LD_LIBRARY_PATH LD_PRELOAD GIO_MODULE_DIR GDK_PIXBUF_MODULE_FILE GST_PLUGIN_PATH GST_PLUGIN_SYSTEM_PATH GST_REGISTRY)
-    |> Enum.map(fn key -> {key, nil} end)
   end
 end

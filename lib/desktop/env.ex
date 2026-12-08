@@ -360,28 +360,31 @@ defmodule Desktop.Env do
     end
   end
 
+  @doc false
+  def sni_enabled?() do
+    Desktop.OS.type() == Linux and
+      Desktop.Platform.backend() == Desktop.Backend.Wx and
+      Application.get_env(:desktop, :menu_adapter) == nil and
+      System.get_env("USE_DBUS_MENU", nil) != "false"
+  end
+
   defp do_init_sni() do
-    cond do
-      Desktop.OS.type() != Linux ->
-        :not_supported
+    if sni_enabled?() do
+      case ExSni.start_link() do
+        {:ok, pid} ->
+          if ExSni.is_supported?(pid) do
+            Process.unlink(pid)
+            {:ok, pid}
+          else
+            ExSni.close(pid)
+            :not_supported
+          end
 
-      System.get_env("USE_DBUS_MENU", nil) == "false" ->
-        :not_supported
-
-      true ->
-        case ExSni.start_link() do
-          {:ok, pid} ->
-            if ExSni.is_supported?(pid) do
-              Process.unlink(pid)
-              {:ok, pid}
-            else
-              ExSni.close(pid)
-              :not_supported
-            end
-
-          error ->
-            error
-        end
+        error ->
+          error
+      end
+    else
+      :not_supported
     end
   end
 end
