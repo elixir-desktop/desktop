@@ -101,6 +101,23 @@ defmodule Desktop.EnvTest do
     end
   end
 
+  describe "linux_env/0" do
+    test "clears bundled host and webkit loader env vars" do
+      env = Desktop.OS.linux_env()
+
+      for key <- ~w(
+        LD_LIBRARY_PATH
+        LD_PRELOAD
+        DESKTOP_LD_PRELOAD
+        REDIRECTIONS
+        GTK_IM_MODULE_FILE
+        GDK_PIXBUF_MODULE_FILE
+      ) do
+        assert {key, nil} in env
+      end
+    end
+  end
+
   defp restart_desktop! do
     _ = Application.stop(:desktop)
     {:ok, _} = Application.ensure_all_started(:desktop)
