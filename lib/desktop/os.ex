@@ -62,16 +62,41 @@ defmodule Desktop.OS do
     # System.stop(0)
 
     kill_heart()
-    System.halt(0)
+    # Skip VM stdout/port flush so a blocked console or dirty NIF cannot stall
+    # shutdown past the native host's prepare_quit window.
+    :erlang.halt(0, flush: false)
   end
 
   def restart() do
-    if windows?() or mobile?() do
-      # on windows reinitializing wx-widgets does work sometimes...
-      :init.restart()
-    else
-      # relying on heart
-      kill_beam()
+    case restart_strategy() do
+      :host_restart ->
+        _ = Desktop.Platform.System.request_restart()
+        :erlang.halt(0, flush: false)
+
+      :init_restart ->
+        # Mobile and legacy non-host-first Windows wx restart in-place.
+        :init.restart()
+
+      :kill_beam ->
+        # Legacy Unix heart-supervised release.
+        kill_beam()
+    end
+  end
+
+  @doc false
+  def restart_strategy() do
+    cond do
+      host_managed?() -> :host_restart
+      windows?() or mobile?() -> :init_restart
+      true -> :kill_beam
+    end
+  end
+
+  @doc false
+  def host_managed?() do
+    case System.get_env("EDW_PORT") do
+      port when is_binary(port) and port != "" -> true
+      _ -> false
     end
   end
 

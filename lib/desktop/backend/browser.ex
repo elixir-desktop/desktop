@@ -57,6 +57,9 @@ defmodule Desktop.Backend.Browser do
   @impl true
   def prepare_shutdown, do: :ok
 
+  @impl true
+  def request_restart, do: :unsupported
+
   # Window
 
   @impl true
