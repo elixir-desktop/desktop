@@ -21,6 +21,8 @@ defmodule Desktop.Platform.System do
   @callback custom_event(event :: atom(), args :: list()) :: :ok
   @callback activate_event_active?(event :: term()) :: boolean()
   @callback prepare_shutdown() :: :ok
+  @callback request_restart() :: :ok | :unsupported
+  @optional_callbacks [request_restart: 0]
 
   def init_env, do: impl().init_env()
   def subscribe_events, do: impl().subscribe_events()
@@ -84,6 +86,23 @@ defmodule Desktop.Platform.System do
   DesktopWebView) can suppress BEAM respawn during a user-initiated quit.
   """
   def prepare_shutdown, do: impl().prepare_shutdown()
+
+  @doc """
+  Asks a host-first runtime (e.g. DesktopWebView) to tear down native UI and
+  restart BEAM with a short force-kill deadline and zero crash backoff.
+
+  Returns `:ok` if accepted by the host, or `:unsupported` when the active
+  backend or host does not support host-orchestrated restarts.
+  """
+  def request_restart do
+    backend = impl()
+
+    if Code.ensure_loaded?(backend) and function_exported?(backend, :request_restart, 0) do
+      backend.request_restart()
+    else
+      :unsupported
+    end
+  end
 
   defp impl, do: Desktop.Platform.backend()
 end
