@@ -152,7 +152,8 @@ defmodule Desktop.Window do
         title: window_title,
         size: size,
         min_size: min_size,
-        icon: icon
+        icon: icon,
+        hidden: hidden == true
       )
 
     if frame do
@@ -722,7 +723,7 @@ defmodule Desktop.Window do
   def handle_cast({:show, url}, ui = %Window{home_url: home, last_url: last}) do
     new_url = prepare_url(url || last || home)
     Logger.info("Showing #{new_url}")
-    Fallback.webview_show(ui, new_url, url == nil)
+    Fallback.webview_show(ui, new_url, url == nil and last != nil)
     {:noreply, %Window{ui | last_url: new_url}}
   end
 

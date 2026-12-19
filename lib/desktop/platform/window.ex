@@ -6,6 +6,8 @@ defmodule Desktop.Platform.Window do
   @type handle :: term()
   @type content_handle :: term() | nil
 
+  # `:hidden` (boolean, default `false`) asks backends to create the native window
+  # hidden until `show/2` or `Desktop.Platform.Content.show/4` is called.
   @callback open(keyword()) :: {:ok, handle(), content_handle()} | {:error, term()}
   @callback destroy_frame(handle()) :: :ok
   @callback connect(handle(), event :: atom(), (term() -> :ok)) :: :ok
