@@ -79,6 +79,8 @@ defmodule Desktop.WindowHiddenAndFirstShowTest do
 
     def connect(_frame, _event, _fun), do: :ok
     def on_crash_destroy(_frame), do: :ok
+    def new_menubar, do: nil
+    def update_apple_menu(_title, _frame, _menubar), do: :ok
 
     def content_show(webview, frame, url, only_open) do
       notify({:content_show, webview, frame, url, only_open})
