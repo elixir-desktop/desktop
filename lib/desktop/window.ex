@@ -722,14 +722,14 @@ defmodule Desktop.Window do
 
   def handle_cast({:show, url}, ui = %Window{home_url: home, last_url: last}) do
     new_url = prepare_url(url || last || home)
-    Logger.info("Showing #{new_url}")
+    Logger.info("Showing #{redact_url(new_url)}")
     Fallback.webview_show(ui, new_url, url == nil and last != nil)
     {:noreply, %Window{ui | last_url: new_url}}
   end
 
   def handle_cast({:load_url, url}, ui = %Window{home_url: home, last_url: last}) do
     new_url = prepare_url(url || last || home)
-    Logger.info("Loading #{new_url}")
+    Logger.info("Loading #{redact_url(new_url)}")
     Fallback.webview_load(ui, new_url)
     {:noreply, %Window{ui | last_url: new_url}}
   end
@@ -737,6 +737,35 @@ defmodule Desktop.Window do
   def handle_cast(:hide, ui = %Window{frame: frame}) do
     if frame, do: Platform.Window.hide(frame)
     {:noreply, ui}
+  end
+
+  @doc false
+  def redact_url(nil), do: nil
+
+  def redact_url(url) when is_binary(url) do
+    uri = URI.parse(url)
+
+    case uri.query do
+      nil ->
+        url
+
+      "" ->
+        url
+
+      query ->
+        params = URI.decode_query(query)
+
+        if Map.has_key?(params, "k") do
+          redacted =
+            params
+            |> Map.put("k", "REDACTED")
+            |> URI.encode_query()
+
+          URI.to_string(%{uri | query: redacted})
+        else
+          url
+        end
+    end
   end
 
   @doc false
